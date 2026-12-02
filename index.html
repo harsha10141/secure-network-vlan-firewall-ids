@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secure Network Dashboard</title>
+<style>
+:root{--bg:#eef2f9;--side:#ffffff;--card:#ffffff;--tx:#14213d;--mut:#5a6785;--bd:#d5deee;--acc:#0f9d7a;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--node:#e8eefb;--btn:#06251d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1220;--side:#0e1a2e;--card:#13223a;--tx:#f2f5fa;--mut:#9fb0c8;--bd:#25395c;--acc:#22d3a6;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--node:#1b2d4f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1220;--side:#0e1a2e;--card:#13223a;--tx:#f2f5fa;--mut:#9fb0c8;--bd:#25395c;--acc:#22d3a6;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--node:#1b2d4f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--bd);padding:16px 12px}
+.brand{font-weight:800;font-size:17px;color:var(--acc);letter-spacing:.5px}
+.brand small{display:block;color:var(--mut);font-weight:500;font-size:11px;letter-spacing:0}
+nav{display:flex;flex-direction:column;gap:4px;margin-top:18px}
+nav a{padding:9px 10px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:600}
+nav a.on{background:var(--acc);color:var(--btn)}
+.main{padding:16px 18px 40px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{padding:3px 10px;border-radius:99px;border:1px solid var(--bd);font-size:11px;font-weight:700;letter-spacing:.5px}
+.pill.live{color:var(--ok);border-color:var(--ok)}
+button,select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{background:var(--acc);color:var(--btn);font-weight:700;border:0;cursor:pointer}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;gap:12px}
+.g5{grid-template-columns:repeat(5,1fr)}.g2{grid-template-columns:2fr 1fr}.g2e{grid-template-columns:1fr 1fr}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.card h2{font-size:12px;margin:0 0 10px;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.stat b{display:block;font-size:26px}
+.stat span{color:var(--mut);font-size:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--mut)}
+canvas{width:100%;height:200px;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.row>*{flex:1 1 140px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.alist div{padding:7px 0;border-bottom:1px dashed var(--bd);font-size:13px}
+.tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;margin-right:6px}
+.tag.HIGH{background:var(--bad);color:#fff}.tag.MEDIUM{background:var(--warn);color:#1a1000}
+.donutbox{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.donutbox svg{width:120px;height:120px;flex:none}
+.nd rect{fill:var(--node);stroke:var(--bd);stroke-width:1.5}
+.nd text{fill:var(--tx);font-size:12px;text-anchor:middle;font-weight:600}
+.nd .ip{font-weight:400;font-size:10px;fill:var(--mut)}
+.nd.fw rect{fill:var(--acc);stroke:var(--acc)}.nd.fw text{fill:#06251d}
+.nd.ids rect{stroke:var(--warn)}
+.ln{stroke:var(--mut);stroke-width:2;opacity:.55}
+.sw{position:relative;width:42px;height:22px;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:var(--bd);border-radius:22px;transition:.2s}
+.sw i:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:var(--acc)}.sw input:checked+i:before{transform:translateX(20px)}
+.note{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+.banner{padding:10px 12px;border-radius:8px;border:1px solid var(--bd);margin-top:10px}
+@media(max-width:900px){.g5{grid-template-columns:repeat(2,1fr)}.g2,.g2e{grid-template-columns:1fr}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--bd);padding:12px}nav{flex-direction:row;overflow-x:auto;margin-top:10px}nav a{white-space:nowrap}.main{padding:14px 12px 40px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand">SECURENET<small>Segmentation and IDS dashboard</small></div>
+  <nav id="nav">
+    <a href="#dashboard">Dashboard</a>
+    <a href="#traffic">Live Traffic</a>
+    <a href="#alerts">IDS Alerts</a>
+    <a href="#firewall">Firewall Rules</a>
+    <a href="#topology">Topology</a>
+    <a href="#tests">Verification</a>
+  </nav>
+</aside>
+<div class="main">
+<header class="top">
+  <div><h1 id="vt">Dashboard</h1><div class="mut">Secure Network Design: VLAN segmentation, firewall policy and IDS monitoring</div></div>
+  <div class="ctl"><span id="live" class="pill">PAUSED</span><button id="simbtn" class="alt">Pause simulation</button><span class="mut" id="clock"></span></div>
+</header>
+
+<section class="view" id="v-dashboard">
+  <div class="grid g5">
+    <div class="card stat"><span>Packets analysed</span><b id="s-pkts">0</b></div>
+    <div class="card stat"><span>Allowed</span><b class="ok" id="s-allow">0</b></div>
+    <div class="card stat"><span>Blocked</span><b class="bad" id="s-block">0</b></div>
+    <div class="card stat"><span>IDS alerts</span><b class="warn" id="s-alerts">0</b></div>
+    <div class="card stat"><span>Threat level (30 s)</span><b id="s-threat">LOW</b></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h2>Traffic per second (last 60 s)</h2><canvas id="chart"></canvas>
+      <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>Allowed</span><span><i class="dot" style="background:var(--bad)"></i>Blocked</span></div></div>
+    <div class="card"><h2>Alerts by type</h2><div class="donutbox"><svg viewBox="0 0 36 36" id="donut"></svg><div id="dleg" class="legend" style="flex-direction:column"></div></div></div>
+  </div>
+  <div class="grid g2e" style="margin-top:12px">
+    <div class="card"><h2>Simulate an attack</h2>
+      <div class="row"><button id="b-scan" class="alt">SYN port scan (Users to DMZ)</button><button id="b-guest" class="alt">Guest probes the servers</button></div>
+      <div class="row"><button id="b-dmz" class="alt">DMZ tries to reach servers</button><button id="b-burst" class="alt">Burst of normal traffic</button></div>
+      <p class="note" id="atkinfo">Press a button. The firewall blocks these flows and the IDS raises alerts.</p></div>
+    <div class="card"><h2>Latest alerts</h2><div class="alist" id="recent"><span class="mut">No alerts yet.</span></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-traffic"><div class="card">
+  <div class="row" style="max-width:420px"><button class="alt tf" data-f="all">All</button><button class="alt tf" data-f="allow">Allowed</button><button class="alt tf" data-f="deny">Blocked</button></div>
+  <div class="tw"><table><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Service</th><th>Action</th><th>Matched rule</th></tr></thead><tbody id="tb-traffic"></tbody></table></div>
+</div></section>
+
+<section class="view" id="v-alerts"><div class="card">
+  <div class="row" style="max-width:220px"><button id="clr" class="alt">Clear alerts</button></div>
+  <div class="tw"><table><thead><tr><th>Time</th><th>Severity</th><th>Signature</th><th>SID</th><th>Source</th><th>Destination</th></tr></thead><tbody id="tb-alerts"></tbody></table></div>
+  <p class="note">Rules: 1000001 SYN scan (20 SYNs in 5 s), 1000002 Guest to internal, 1000003 DMZ to servers. The IDS sees traffic on the mirror port, so it alerts even when the firewall blocks.</p>
+</div></section>
+
+<section class="view" id="v-firewall"><div class="card">
+  <div class="tw"><table><thead><tr><th>On</th><th>#</th><th>From</th><th>To</th><th>Ports</th><th>Action</th><th>Purpose</th></tr></thead><tbody id="tb-rules"></tbody></table></div>
+  <p class="note">Everything not matched by a rule is denied (default deny). Switch a rule off and watch the Live Traffic page: the traffic it allowed is now blocked.</p>
+</div></section>
+
+<section class="view" id="v-topology">
+  <div class="card"><svg id="net" viewBox="0 0 600 400" style="width:100%;height:auto;display:block" role="img" aria-label="Network topology"><g id="lines"></g><g id="nodes"></g><g id="pk"></g></svg></div>
+  <div class="card" style="margin-top:12px"><h2>Send a test packet</h2>
+    <div class="row"><label>From<select id="src"></select></label><label>To<select id="dst"></select></label><label>Service<select id="svc"></select></label><button id="send" style="align-self:flex-end">Send</button></div>
+    <div class="banner" id="result">Choose a path and press Send.</div></div>
+</section>
+
+<section class="view" id="v-tests"><div class="card">
+  <div class="row" style="max-width:260px"><button id="runtests">Run verification tests</button></div>
+  <div id="tsum" class="banner" hidden></div>
+  <div class="tw" style="margin-top:10px"><table><thead><tr><th>Test</th><th>Expected</th><th>Got</th><th>Result</th></tr></thead><tbody id="tb-tests"></tbody></table></div>
+  <p class="note">These are the checks from the report. Turn a firewall rule off, run them again, and the affected tests fail.</p>
+</div></section>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const NODES={Internet:[300,30],Firewall:[300,110],Switch:[300,190],IDS:[500,190],Users:[75,330],Servers:[225,330],DMZ:[375,330],Guest:[525,330]};
+const IPS={Users:"192.168.10.25",Servers:"192.168.20.5",DMZ:"192.168.30.10",Guest:"192.168.40.14",Internet:"203.0.113.50"};
+const LABEL={Users:"VLAN 10 Users",Servers:"VLAN 20 Servers",DMZ:"VLAN 30 DMZ",Guest:"VLAN 40 Guest",Internet:"Internet",Firewall:"pfSense Firewall",Switch:"Managed Switch",IDS:"Suricata IDS"};
+const ZONES=["Users","Servers","DMZ","Guest","Internet"];
+const SERV={"HTTP 80":["tcp",80],"HTTPS 443":["tcp",443],"SSH 22":["tcp",22],"DNS 53":["udp",53],"Ping (ICMP)":["icmp",0],"SYN scan":["tcp",1]};
+const RULES=[
+ {n:1,s:["Users"],d:["Servers"],ports:[22,80,443],a:"allow",t:"Users to internal apps",on:true},
+ {n:2,s:["Users"],d:["Internet"],ports:[80,443,53],a:"allow",t:"Users web and DNS",on:true},
+ {n:3,s:["Servers"],d:["Internet"],ports:[80,443],a:"allow",t:"Server updates",on:true},
+ {n:4,s:["Internet"],d:["DMZ"],ports:[80,443],a:"allow",t:"Public web server",on:true},
+ {n:5,s:["Guest"],d:["Internet"],ports:[80,443,53],a:"allow",t:"Guest web and DNS",on:true},
+ {n:6,s:["DMZ"],d:["Servers"],ports:"any",a:"deny",t:"Isolate DMZ",on:true},
+ {n:7,s:["Guest"],d:["Users","Servers"],ports:"any",a:"deny",t:"Guest isolation",on:true}];
+const FLOWS=[["Users","Servers","HTTP 80",3],["Users","Servers","HTTPS 443",3],["Users","Servers","SSH 22",1],["Users","Internet","HTTPS 443",5],["Users","Internet","DNS 53",3],["Servers","Internet","HTTPS 443",2],["Internet","DMZ","HTTP 80",3],["Internet","DMZ","HTTPS 443",3],["Guest","Internet","HTTPS 443",3],["Guest","Internet","DNS 53",2],["Guest","Servers","HTTP 80",.4],["DMZ","Servers","HTTP 80",.3],["Guest","Users","Ping (ICMP)",.3]];
+const TESTS=[["Users","Servers","HTTP 80","allow"],["Users","Internet","HTTPS 443","allow"],["Guest","Servers","HTTP 80","deny"],["Guest","Users","Ping (ICMP)","deny"],["Guest","Internet","HTTPS 443","allow"],["DMZ","Servers","HTTP 80","deny"],["Internet","DMZ","HTTP 80","allow"],["Users","Guest","HTTP 80","deny"]];
+const SIGS={1000001:"SYN port scan",1000002:"Guest to internal",1000003:"DMZ to servers"};
+const VIEWS={dashboard:"Dashboard",traffic:"Live Traffic",alerts:"IDS Alerts",firewall:"Firewall Rules",topology:"Topology",tests:"Verification"};
+
+/* ---------- engine ---------- */
+const ev=(s,d,svc)=>{
+  if(s===d)return{a:"allow",rule:"Same VLAN (switched locally)"};
+  const [proto,port]=SERV[svc];
+  for(const r of RULES){
+    if(!r.on)continue;
+    if(r.s.includes(s)&&r.d.includes(d)&&(r.ports==="any"||(proto!=="icmp"&&r.ports.includes(port))))return{a:r.a,rule:"Rule "+r.n+": "+r.t};
+  }
+  return{a:"deny",rule:"Default deny (logged)"};
+};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function ipOf(z){
+  if(z==="Users")return"192.168.10."+rnd(20,60);
+  if(z==="Servers")return"192.168.20."+pick([5,6,7]);
+  if(z==="DMZ")return"192.168.30.10";
+  if(z==="Guest")return"192.168.40."+rnd(10,30);
+  return"203.0.113."+rnd(2,250);
+}
+let stats={pkts:0,allowed:0,blocked:0},traffic=[],alerts=[],B=Array.from({length:60},()=>({a:0,b:0})),lastAlert={},syn={};
+let simOn=true,dirty=true,view="dashboard",tfilter="all",anim=0;
+
+function fire(sid,sev,key,sip,dip,t,gap){
+  if(lastAlert[key]&&t-lastAlert[key]<gap)return;
+  lastAlert[key]=t;
+  alerts.unshift({t,sid,sev,sig:SIGS[sid],sip,dip});
+  if(alerts.length>200)alerts.pop();
+  if(view==="topology")flash("IDS");
+}
+function ids(s,d,sip,dip,isSyn,t){
+  if(isSyn){
+    const a=(syn[sip]=(syn[sip]||[]).filter(x=>t-x<5000));a.push(t);
+    if(a.length>=20)fire(1000001,"HIGH","scan"+sip,sip,dip,t,10000);
+  }
+  if(s==="Guest"&&(d==="Users"||d==="Servers"))fire(1000002,"MEDIUM","g"+sip,sip,dip,t,4000);
+  if(s==="DMZ"&&d==="Servers")fire(1000003,"MEDIUM","d"+sip,sip,dip,t,4000);
+}
+function packet(s,d,svc,o){
+  o=o||{};
+  const sip=o.sip||ipOf(s),dip=o.dip||ipOf(d),r=ev(s,d,svc),t=Date.now(),ok=r.a==="allow";
+  stats.pkts++;ok?stats.allowed++:stats.blocked++;ok?B[59].a++:B[59].b++;
+  traffic.unshift({t,s,d,sip,dip,svc,a:r.a,rule:r.rule});
+  if(traffic.length>200)traffic.pop();
+  if(s!==d)ids(s,d,sip,dip,o.syn,t);
+  if(view==="topology"&&anim<10){anim++;animate(route(s,d,!ok),ok?"#16a34a":"#dc2626",()=>{anim--},o.speed||300)}
+  dirty=true;return r;
+}
+function weighted(){
+  const tot=FLOWS.reduce((a,f)=>a+f[3],0);let x=Math.random()*tot;
+  for(const f of FLOWS){x-=f[3];if(x<=0)return f}return FLOWS[0];
+}
+function seq(n,gap,fn){let i=0;const iv=setInterval(()=>{fn(i);if(++i>=n)clearInterval(iv)},gap)}
+const attacks={
+  scan(){$("atkinfo").textContent="Sending 30 SYN packets from 192.168.10.25 to the DMZ server...";
+    seq(30,100,()=>packet("Users","DMZ","SYN scan",{sip:"192.168.10.25",dip:"192.168.30.10",syn:true,speed:500}));
+    setTimeout(()=>$("atkinfo").textContent="Done. The firewall blocked every probe and the IDS raised the SYN scan alert (20 SYNs within 5 s).",3300)},
+  guest(){$("atkinfo").textContent="A guest laptop is probing the internal servers...";
+    seq(6,200,i=>packet("Guest","Servers",i%2?"SSH 22":"HTTP 80",{sip:"192.168.40.14"}));
+    setTimeout(()=>$("atkinfo").textContent="Blocked by the Guest isolation rule. The IDS flagged the attempt.",1400)},
+  dmz(){$("atkinfo").textContent="The DMZ web server is trying to reach the internal servers...";
+    seq(6,200,()=>packet("DMZ","Servers","HTTP 80"));
+    setTimeout(()=>$("atkinfo").textContent="Blocked by the Isolate DMZ rule. The IDS flagged the attempt.",1400)},
+  burst(){$("atkinfo").textContent="Sending 20 normal packets...";seq(20,60,()=>{const f=weighted();packet(f[0],f[1],f[2])});}
+};
+
+/* ---------- topology drawing ---------- */
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$("net")).appendChild(e);return e};
+[["Internet","Firewall"],["Firewall","Switch"],["Switch","IDS"],["Switch","Users"],["Switch","Servers"],["Switch","DMZ"],["Switch","Guest"]].forEach(([a,b])=>
+  el("line",{x1:NODES[a][0],y1:NODES[a][1],x2:NODES[b][0],y2:NODES[b][1],class:"ln"},$("lines")));
+const nodeEls={};
+for(const n in NODES){
+  const [x,y]=NODES[n],w=n==="Firewall"||n==="Switch"?150:130,h=n in IPS?46:40;
+  const g=el("g",{class:"nd"+(n==="Firewall"?" fw":"")+(n==="IDS"?" ids":"")},$("nodes"));
+  nodeEls[n]=el("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:9},g);
+  el("text",{x:x,y:n in IPS?y-3:y+4},g).textContent=LABEL[n];
+  if(n in IPS)el("text",{x:x,y:y+12,class:"ip"},g).textContent=IPS[n];
+}
+function route(s,d,blocked){
+  let p;
+  if(s===d)p=[s,"Switch",d];
+  else if(s==="Internet")p=["Internet","Firewall","Switch",d];
+  else if(d==="Internet")p=[s,"Switch","Firewall","Internet"];
+  else p=[s,"Switch","Firewall","Switch",d];
+  if(blocked)p=p.slice(0,p.indexOf("Firewall")+1);
+  return p.map(n=>NODES[n]);
+}
+function animate(pts,color,done,speed){
+  const c=el("circle",{r:7,fill:color,cx:pts[0][0],cy:pts[0][1]},$("pk"));
+  const segs=[];let total=0;
+  for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);segs.push(l);total+=l}
+  const dur=total/(speed||220)*1000,t0=performance.now();
+  (function step(now){
+    const k=Math.min((now-t0)/dur,1);let d=k*total,i=0;
+    while(i<segs.length-1&&d>segs[i]){d-=segs[i];i++}
+    const f=segs[i]?d/segs[i]:1;
+    c.setAttribute("cx",pts[i][0]+(pts[i+1][0]-pts[i][0])*f);
+    c.setAttribute("cy",pts[i][1]+(pts[i+1][1]-pts[i][1])*f);
+    if(k<1)requestAnimationFrame(step);else{c.remove();done&&done()}
+  })(t0);
+}
+function flash(n,color){const r=nodeEls[n];r.style.stroke=color||"#d97706";r.style.strokeWidth=4;setTimeout(()=>{r.style.stroke="";r.style.strokeWidth=""},600)}
+
+/* ---------- rendering ---------- */
+const hms=t=>new Date(t).toLocaleTimeString([],{hour12:false});
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+function drawChart(){
+  const c=$("chart"),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=200;
+  if(!w)return;
+  c.width=w*dpr;c.height=h*dpr;
+  const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  const max=Math.max(5,...B.map(b=>Math.max(b.a,b.b))),pad=22,bd=css("--bd"),mu=css("--mut");
+  x.strokeStyle=bd;x.fillStyle=mu;x.font="11px system-ui";x.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=h-pad-(h-pad-8)*i/4;x.beginPath();x.moveTo(30,y);x.lineTo(w,y);x.stroke();x.fillText(Math.round(max*i/4),2,y+4)}
+  [["a",css("--ok")],["b",css("--bad")]].forEach(([k,col])=>{
+    x.strokeStyle=col;x.lineWidth=2;x.beginPath();
+    B.forEach((b,i)=>{const px=30+(w-34)*i/59,py=h-pad-(h-pad-8)*b[k]/max;i?x.lineTo(px,py):x.moveTo(px,py)});
+    x.stroke();
+  });
+  x.fillStyle=mu;x.fillText("60 s ago",30,h-6);x.fillText("now",w-26,h-6);
+}
+function drawDonut(){
+  const ids_=[1000001,1000002,1000003],cols=["--bad","--warn","--acc"];
+  const cnt=ids_.map(i=>alerts.filter(a=>a.sid===i).length),tot=cnt.reduce((a,b)=>a+b,0);
+  let off=25,h='<circle cx="18" cy="18" r="15.9155" fill="none" style="stroke:var(--bd)" stroke-width="4"/>';
+  cnt.forEach((c,i)=>{if(!c)return;const p=c/tot*100;h+='<circle cx="18" cy="18" r="15.9155" fill="none" style="stroke:var('+cols[i]+')" stroke-width="4" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"/>';off-=p});
+  $("donut").innerHTML=h;
+  $("dleg").innerHTML=ids_.map((id,i)=>'<span><i class="dot" style="background:var('+cols[i]+')"></i>'+SIGS[id]+": "+cnt[i]+"</span>").join("");
+}
+const tr=cells=>"<tr>"+cells.map(c=>"<td>"+c+"</td>").join("")+"</tr>";
+const act=a=>a==="allow"?'<b class="ok">ALLOWED</b>':'<b class="bad">BLOCKED</b>';
+function render(){
+  if(view==="dashboard"){
+    $("s-pkts").textContent=stats.pkts;$("s-allow").textContent=stats.allowed;$("s-block").textContent=stats.blocked;$("s-alerts").textContent=alerts.length;
+    const n=alerts.filter(a=>Date.now()-a.t<30000).length,tl=$("s-threat");
+    tl.textContent=n===0?"LOW":n<3?"MEDIUM":"HIGH";tl.className=n===0?"ok":n<3?"warn":"bad";
+    drawChart();drawDonut();
+    $("recent").innerHTML=alerts.length?alerts.slice(0,5).map(a=>'<div><span class="tag '+a.sev+'">'+a.sev+"</span>"+a.sig+'<br><span class="mut">'+hms(a.t)+"  "+a.sip+" to "+a.dip+"</span></div>").join(""):'<span class="mut">No alerts yet.</span>';
+  }else if(view==="traffic"){
+    $("tb-traffic").innerHTML=traffic.filter(p=>tfilter==="all"||p.a===tfilter).slice(0,40).map(p=>tr([hms(p.t),p.s+" "+p.sip,p.d+" "+p.dip,p.svc,act(p.a),'<span class="mut">'+p.rule+"</span>"])).join("");
+  }else if(view==="alerts"){
+    $("tb-alerts").innerHTML=alerts.slice(0,60).map(a=>tr([hms(a.t),'<span class="tag '+a.sev+'">'+a.sev+"</span>",a.sig,a.sid,a.sip,a.dip])).join("");
+  }
+}
+function buildRules(){
+  $("tb-rules").innerHTML=RULES.map((r,i)=>tr(['<label class="sw"><input type="checkbox" data-i="'+i+'" checked><i></i></label>',r.n,r.s.join(", "),r.d.join(", "),r.ports==="any"?"all":r.ports.join(", "),r.a==="allow"?'<b class="ok">Allow</b>':'<b class="bad">Deny</b>',r.t]))
+    .join("")+tr(["","8","Any","Any","all",'<b class="bad">Deny and log</b>',"Default deny (always on)"]);
+  document.querySelectorAll("#tb-rules input").forEach(cb=>cb.onchange=()=>{RULES[cb.dataset.i].on=cb.checked});
+}
+function runTests(){
+  let pass=0;
+  $("tb-tests").innerHTML=TESTS.map(([s,d,v,e])=>{const g=ev(s,d,v).a,ok=g===e;if(ok)pass++;return tr([s+" to "+d+" ("+v+")",e,g,'<b class="'+(ok?"ok":"bad")+'">'+(ok?"PASS":"FAIL")+"</b>"])}).join("");
+  const b=$("tsum");b.hidden=false;b.innerHTML="<b class='"+(pass===TESTS.length?"ok":"bad")+"'>"+pass+" of "+TESTS.length+" tests passed</b>";
+}
+
+/* ---------- wiring ---------- */
+ZONES.forEach(z=>["src","dst"].forEach(id=>{const o=document.createElement("option");o.value=o.textContent=z;$(id).appendChild(o)}));
+$("src").value="Guest";$("dst").value="Servers";
+Object.keys(SERV).filter(k=>k!=="SYN scan").forEach(s=>{const o=document.createElement("option");o.value=o.textContent=s;$("svc").appendChild(o)});
+$("send").onclick=()=>{
+  const s=$("src").value,d=$("dst").value,v=$("svc").value,r=ev(s,d,v),ok=r.a==="allow";
+  $("send").disabled=true;
+  animate(route(s,d,!ok),ok?"#16a34a":"#dc2626",()=>{
+    if(s!==d)flash("Firewall",ok?"#16a34a":"#dc2626");
+    $("result").innerHTML=act(r.a)+": "+s+" ("+IPS[s]+") to "+d+" ("+IPS[d]+") over "+v+'.<br><span class="mut">'+r.rule+"</span>";
+    packet(s,d,v,{sip:IPS[s],dip:IPS[d],speed:1e6});$("send").disabled=false;
+  });
+};
+$("b-scan").onclick=attacks.scan;$("b-guest").onclick=attacks.guest;$("b-dmz").onclick=attacks.dmz;$("b-burst").onclick=attacks.burst;
+$("clr").onclick=()=>{alerts=[];lastAlert={};syn={};dirty=true};
+$("runtests").onclick=runTests;
+document.querySelectorAll(".tf").forEach(b=>b.onclick=()=>{tfilter=b.dataset.f;dirty=true});
+function setSim(){$("live").textContent=simOn?"LIVE":"PAUSED";$("live").className="pill"+(simOn?" live":"");$("simbtn").textContent=simOn?"Pause simulation":"Start simulation"}
+$("simbtn").onclick=()=>{simOn=!simOn;setSim()};
+function show(){
+  const h=location.hash.slice(1);view=VIEWS[h]?h:"dashboard";
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+view));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+view));
+  $("vt").textContent=VIEWS[view];dirty=true;
+}
+window.addEventListener("hashchange",show);
+window.addEventListener("resize",()=>{dirty=true});
+buildRules();setSim();show();runTests();
+setInterval(()=>{if(simOn){const f=weighted();packet(f[0],f[1],f[2])}},350);
+setInterval(()=>{B.shift();B.push({a:0,b:0});$("clock").textContent=hms(Date.now());dirty=true},1000);
+setInterval(()=>{if(dirty){dirty=false;render()}},250);
+</script>
+</body>
+</html>
